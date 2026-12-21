@@ -25,7 +25,21 @@ inputs:
       release.
     required: false
     default: latest
+  self-flags:
+    description: >-
+      Fetch the CLI's own feature flags after installing it. `false` turns
+      them off for the job.
+    required: false
+    default: 'true'
+  self-telemetry:
+    description: >-
+      Send the CLI's queued usage telemetry when the job ends. `false` turns
+      telemetry off for the job.
+    required: false
+    default: 'true'
 
 runs:
   using: node24
   main: dist/index.cjs
+  post: dist/index.cjs
+  post-if: always()
