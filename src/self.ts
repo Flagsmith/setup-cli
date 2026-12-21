@@ -1,5 +1,3 @@
-import { Writable } from 'node:stream'
-
 import * as core from '@actions/core'
 import { exec } from '@actions/exec'
 
@@ -53,9 +51,11 @@ export async function sendTelemetry(): Promise<void> {
  */
 async function runQuietly(binary: string, args: string[]): Promise<void> {
   try {
+    // Silent, as exec writes stderr to its stdout stream otherwise.
     await exec(binary, args, {
       ignoreReturnCode: true,
-      outStream: new Writable({ write: (_chunk, _encoding, done) => done() }),
+      silent: true,
+      listeners: { stderr: (data) => process.stderr.write(data) },
     })
   } catch (error) {
     core.info(error instanceof Error ? error.message : String(error))

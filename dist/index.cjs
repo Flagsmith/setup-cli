@@ -17291,7 +17291,7 @@ var require_permessage_deflate = __commonJS({
 var require_receiver = __commonJS({
   "node_modules/undici/lib/web/websocket/receiver.js"(exports2, module2) {
     "use strict";
-    var { Writable: Writable2 } = require("node:stream");
+    var { Writable } = require("node:stream");
     var assert = require("node:assert");
     var { parserStates, opcodes, states, emptyBuffer, sentCloseFrameState } = require_constants5();
     var { kReadyState, kSentClose, kResponse, kReceivedClose } = require_symbols5();
@@ -17314,7 +17314,7 @@ var require_receiver = __commonJS({
       closeWebSocketConnection(ws, code, reason, Buffer.byteLength(reason));
       failWebsocketConnection(ws, reason);
     }
-    var ByteParser = class extends Writable2 {
+    var ByteParser = class extends Writable {
       #buffers = [];
       #fragmentsBytes = 0;
       #byteOffset = 0;
@@ -23405,7 +23405,6 @@ async function fetchInstallScript(ref, script, destination) {
 }
 
 // src/self.ts
-var import_node_stream = require("node:stream");
 var FLAGS_ENABLED_ENV = "FLAGSMITH_ON_FLAGSMITH_ENABLED";
 var EVENTS_ENABLED_ENV = "FLAGSMITH_ON_FLAGSMITH_EVENTS_ENABLED";
 var BINARY_STATE = "binary";
@@ -23431,7 +23430,8 @@ async function runQuietly(binary, args) {
   try {
     await exec(binary, args, {
       ignoreReturnCode: true,
-      outStream: new import_node_stream.Writable({ write: (_chunk, _encoding, done) => done() })
+      silent: true,
+      listeners: { stderr: (data) => process.stderr.write(data) }
     });
   } catch (error2) {
     info(error2 instanceof Error ? error2.message : String(error2));

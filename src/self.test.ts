@@ -79,8 +79,8 @@ describe('setUpSelf', () => {
     expect(core.info).toHaveBeenCalledWith('spawn ENOENT')
     const options = vi.mocked(exec).mock.calls[0]?.[2]
     expect(options).toMatchObject({ ignoreReturnCode: true })
-    expect(options?.outStream).toBeDefined() // stdout discarded
-    expect(options?.errStream).toBeUndefined() // stderr to the log
+    expect(options?.silent).toBe(true) // stdout discarded
+    expect(options?.listeners?.stderr).toBeDefined() // stderr to the log
   })
 })
 
