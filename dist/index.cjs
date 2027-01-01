@@ -23378,7 +23378,7 @@ function getInstallerForPlatform(version, tempDir, binDir, platform2 = process.p
   return {
     script,
     scriptPath,
-    binaryPath: path6.join(binDir, windows ? "flagsmith.exe" : "flagsmith"),
+    binaryPath: path6.join(binDir, binaryName(platform2)),
     async install() {
       await exec(command, args);
     },
@@ -23391,6 +23391,9 @@ function getInstallerForPlatform(version, tempDir, binDir, platform2 = process.p
       return /^would install \S+ (\S+)/m.exec(stdout)?.[1] ?? "";
     }
   };
+}
+function binaryName(platform2 = process.platform) {
+  return platform2 === "win32" ? "flagsmith.exe" : "flagsmith";
 }
 function scriptUrl(ref, script) {
   return `https://raw.githubusercontent.com/${REPO}/${ref}/${script}`;
@@ -23446,17 +23449,12 @@ async function run() {
     getInput("api-url") || DEFAULT_API_URL
   ).href.replace(/\/$/, "");
   const audience = getInput("audience").trim();
+  const self = {
+    flags: booleanInput("self-flags"),
+    telemetry: booleanInput("self-telemetry")
+  };
   const dir = await installCli(getInput("cli-version"));
-  await setUpSelf(
-    path7.join(
-      dir,
-      process.platform === "win32" ? "flagsmith.exe" : "flagsmith"
-    ),
-    {
-      flags: getBooleanInput("self-flags"),
-      telemetry: getBooleanInput("self-telemetry")
-    }
-  );
+  await setUpSelf(path7.join(dir, binaryName()), self);
   const provided = existingCredential(apiUrl);
   if (provided) {
     info(`Using the credential already in the environment ($${provided}).`);
@@ -23483,6 +23481,9 @@ async function run() {
   info(
     `Authenticated against ${apiUrl}` + (token.expiresIn ? `; access token expires in ${token.expiresIn}s` : "")
   );
+}
+function booleanInput(name) {
+  return getInput(name) === "" || getBooleanInput(name);
 }
 
 // src/index.ts

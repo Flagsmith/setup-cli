@@ -15,11 +15,7 @@ export interface SelfOptions {
   telemetry: boolean
 }
 
-/**
- * Set the CLI up for the rest of the job: turn off what the inputs opt out of,
- * fetch its own feature flags, and leave the post step the binary to send
- * telemetry with.
- */
+/** Turn off what the inputs opt out of, fetch the CLI's flags, and keep the binary for the post step. */
 export async function setUpSelf(
   binary: string,
   { flags, telemetry }: SelfOptions,
@@ -45,10 +41,7 @@ export async function sendTelemetry(): Promise<void> {
   }
 }
 
-/**
- * Run the CLI for its side effects. Its stderr goes to the log, its stdout
- * nowhere, and it never fails the job.
- */
+/** Run the CLI for its side effects: stderr to the log, stdout nowhere, never failing the job. */
 async function runQuietly(binary: string, args: string[]): Promise<void> {
   try {
     // Silent, as exec writes stderr to its stdout stream otherwise.

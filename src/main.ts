@@ -5,7 +5,7 @@ import * as core from '@actions/core'
 import { exchangeToken, hasOidcIdentity, isForkPullRequest } from './auth.js'
 import { ACCESS_TOKEN_ENV, DEFAULT_API_URL } from './constants.js'
 import { existingCredential, scopedEnvName } from './credentials.js'
-import { installCli } from './install.js'
+import { binaryName, installCli } from './install.js'
 import { setUpSelf } from './self.js'
 
 const NO_IDENTITY_WARNING =
@@ -25,17 +25,14 @@ export async function run(): Promise<void> {
   ).href.replace(/\/$/, '')
   const audience = core.getInput('audience').trim()
 
+  // Before installing, so a bad value fails before anything is installed.
+  const self = {
+    flags: booleanInput('self-flags'),
+    telemetry: booleanInput('self-telemetry'),
+  }
+
   const dir = await installCli(core.getInput('cli-version'))
-  await setUpSelf(
-    path.join(
-      dir,
-      process.platform === 'win32' ? 'flagsmith.exe' : 'flagsmith',
-    ),
-    {
-      flags: core.getBooleanInput('self-flags'),
-      telemetry: core.getBooleanInput('self-telemetry'),
-    },
-  )
+  await setUpSelf(path.join(dir, binaryName()), self)
 
   const provided = existingCredential(apiUrl)
   if (provided) {
@@ -70,4 +67,9 @@ export async function run(): Promise<void> {
     `Authenticated against ${apiUrl}` +
       (token.expiresIn ? `; access token expires in ${token.expiresIn}s` : ''),
   )
+}
+
+/** A boolean input, `true` when empty, as an unset variable leaves it. */
+function booleanInput(name: string): boolean {
+  return core.getInput(name) === '' || core.getBooleanInput(name)
 }

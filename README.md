@@ -62,7 +62,7 @@ The API URL and the exchanged access token are exported to the job environment, 
 
 The CLI binary is added to `PATH` via `GITHUB_PATH`, and cached in the runner tool cache by version and architecture.
 
-The CLI's own feature flags are fetched right after installing it, so the job's commands don't run on their defaults. When the job ends, the action sends the usage telemetry its commands queued, before the runner cleans up. See the CLI's [Feature flags](https://github.com/Flagsmith/flagsmith-cli#feature-flags) and [Telemetry](https://github.com/Flagsmith/flagsmith-cli#telemetry) for what it sends; `DO_NOT_TRACK=1` turns both off too.
+The action tries to fetch the CLI's own feature flags right after installing it, so the job's commands don't run on their defaults. When the job ends, the action sends the usage telemetry its commands queued, before the runner cleans up. See the CLI's [Feature flags](https://github.com/Flagsmith/flagsmith-cli#feature-flags) and [Telemetry](https://github.com/Flagsmith/flagsmith-cli#telemetry) for what it sends; `DO_NOT_TRACK=1` turns both off too.
 
 ## Development
 

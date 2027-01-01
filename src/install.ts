@@ -137,7 +137,7 @@ export function getInstallerForPlatform(
   return {
     script,
     scriptPath,
-    binaryPath: path.join(binDir, windows ? 'flagsmith.exe' : 'flagsmith'),
+    binaryPath: path.join(binDir, binaryName(platform)),
     async install() {
       await exec(command, args)
     },
@@ -150,6 +150,11 @@ export function getInstallerForPlatform(
       return /^would install \S+ (\S+)/m.exec(stdout)?.[1] ?? ''
     },
   }
+}
+
+/** The CLI's executable name on platform. */
+export function binaryName(platform: string = process.platform): string {
+  return platform === 'win32' ? 'flagsmith.exe' : 'flagsmith'
 }
 
 export function scriptUrl(ref: string, script: InstallScript): string {

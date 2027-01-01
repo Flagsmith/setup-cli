@@ -58,6 +58,21 @@ describe('setUpSelf', () => {
     )
   })
 
+  it('opts out of the flags alone', async () => {
+    // When
+    await setUpSelf('/bin/flagsmith', { flags: false, telemetry: true })
+    await sendTelemetry()
+
+    // Then
+    expect(core.exportVariable).toHaveBeenCalledExactlyOnceWith(
+      FLAGS_ENABLED_ENV,
+      'false',
+    )
+    expect(vi.mocked(exec).mock.calls.map((call) => call[1])).toEqual([
+      ['self', 'telemetry', 'send'],
+    ])
+  })
+
   it('turns telemetry off before the refresh, which records nothing then', async () => {
     // When
     await setUpSelf('/bin/flagsmith', { flags: true, telemetry: false })
@@ -80,7 +95,10 @@ describe('setUpSelf', () => {
     const options = vi.mocked(exec).mock.calls[0]?.[2]
     expect(options).toMatchObject({ ignoreReturnCode: true })
     expect(options?.silent).toBe(true) // stdout discarded
-    expect(options?.listeners?.stderr).toBeDefined() // stderr to the log
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    options?.listeners?.stderr?.(Buffer.from('notice'))
+    expect(stderr).toHaveBeenCalledWith(Buffer.from('notice')) // to the log
+    stderr.mockRestore()
   })
 })
 
