@@ -5,7 +5,12 @@ import * as path from 'node:path'
 
 import * as exec from '@actions/exec'
 
-import { isCheckedOut, parseCliContext, resolveContext } from './context.js'
+import {
+  isCheckedOut,
+  organisationId,
+  parseCliContext,
+  resolveContext,
+} from './context.js'
 
 vi.mock('@actions/exec', () => ({ getExecOutput: vi.fn() }))
 
@@ -26,7 +31,7 @@ describe('parseCliContext', () => {
   it.each(['cli', 'env', 'config'])('reads an ID from %s', (source) => {
     expect(parseCliContext(context(12345, source))).toEqual({
       apiUrl: 'https://api.flagsmith.com',
-      organisation: { id: 12345, source },
+      organisation: { value: 12345, source },
     })
   })
 
@@ -44,10 +49,11 @@ describe('parseCliContext', () => {
     ).toBe('https://flagsmith.example.com')
   })
 
-  it.each([['Acme'], [0], [1.5]])('rejects the organisation %j', (value) => {
-    expect(() => parseCliContext(context(value))).toThrow(
-      'The organisation must be an ID, got',
-    )
+  it('keeps an organisation name, which the CLI accepts with a static key', () => {
+    expect(parseCliContext(context('Acme')).organisation).toEqual({
+      value: 'Acme',
+      source: 'config',
+    })
   })
 
   it.each([[null], ['']])('rejects a missing API URL %j', (apiUrl) => {
@@ -58,6 +64,18 @@ describe('parseCliContext', () => {
 
   it('rejects output that is not JSON', () => {
     expect(() => parseCliContext('Error: nope')).toThrow('not JSON')
+  })
+})
+
+describe('organisationId', () => {
+  it('returns an ID', () => {
+    expect(organisationId({ value: 12345, source: 'cli' })).toBe(12345)
+  })
+
+  it.each([['Acme'], [0], [1.5]])('rejects %j', (value) => {
+    expect(() => organisationId({ value, source: 'config' })).toThrow(
+      'The organisation must be an ID, got',
+    )
   })
 })
 
@@ -82,7 +100,7 @@ describe('resolveContext', () => {
       }),
     ).resolves.toEqual({
       apiUrl: 'https://flagsmith.example.com',
-      organisation: { id: 12345, source: 'cli' },
+      organisation: { value: 12345, source: 'cli' },
     })
     expect(getExecOutput).toHaveBeenCalledWith(
       'flagsmith',
@@ -111,7 +129,7 @@ describe('resolveContext', () => {
       resolveContext({ apiUrl: '', organisation: '' }),
     ).resolves.toEqual({
       apiUrl: 'https://api.flagsmith.com',
-      organisation: { id: 7, source: 'config' },
+      organisation: { value: 7, source: 'config' },
     })
     expect(getExecOutput.mock.calls[0]?.[1]).toEqual(['config', '--json'])
   })

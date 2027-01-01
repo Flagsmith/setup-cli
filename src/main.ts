@@ -2,7 +2,7 @@ import * as core from '@actions/core'
 
 import { exchangeToken, hasOidcIdentity, isForkPullRequest } from './auth.js'
 import { ACCESS_TOKEN_ENV } from './constants.js'
-import { isCheckedOut, resolveContext } from './context.js'
+import { isCheckedOut, organisationId, resolveContext } from './context.js'
 import { existingCredential, scopedEnvName } from './credentials.js'
 import { installCli } from './install.js'
 
@@ -60,14 +60,15 @@ export async function run(): Promise<void> {
 
   let token
   if (organisation) {
+    const id = organisationId(organisation)
     if (audience) {
       core.warning(IGNORED_AUDIENCE_WARNING, { title: 'Audience ignored' })
     }
     core.info(
-      `Exchanging a token for organisation ${organisation.id} (source: ${organisation.source}).`,
+      `Exchanging a token for organisation ${id} (source: ${organisation.source}).`,
     )
     const idToken = await core.getIDToken(apiUrl)
-    token = await exchangeToken(apiUrl, idToken, organisation.id)
+    token = await exchangeToken(apiUrl, idToken, id)
   } else {
     core.warning(
       LEGACY_EXCHANGE_WARNING + (isCheckedOut() ? '' : NO_CHECKOUT_HINT),

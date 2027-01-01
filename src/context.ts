@@ -4,8 +4,9 @@ import * as path from 'node:path'
 import * as exec from '@actions/exec'
 
 export interface ResolvedOrganisation {
-  id: number
-  /** Where the CLI found the ID: `cli`, `env` or `config`. */
+  /** An ID or a name, as the CLI accepts both. */
+  value: number | string
+  /** Where the CLI found it: `cli`, `env` or `config`. */
   source: string
 }
 
@@ -59,11 +60,7 @@ export async function resolveContext(inputs: {
   return parseCliContext(stdout)
 }
 
-/**
- * The context from `flagsmith config --json`. Only organisation IDs are
- * accepted: a name can't be resolved before authenticating, and names aren't
- * unique.
- */
+/** The context from `flagsmith config --json`. */
 export function parseCliContext(stdout: string): ResolvedContext {
   let context: CliContext
   try {
@@ -80,17 +77,27 @@ export function parseCliContext(stdout: string): ResolvedContext {
   const apiUrl = new URL(rawApiUrl).href.replace(/\/$/, '')
 
   const { value, source } = context.organisation ?? {}
-  if (value === undefined || value === null) {
+  if (typeof value !== 'number' && typeof value !== 'string') {
     return { apiUrl }
   }
+  return { apiUrl, organisation: { value, source: String(source) } }
+}
+
+/**
+ * The organisation's ID for the token exchange. Only IDs are accepted: a name
+ * can't be resolved before authenticating, and names aren't unique. Checked
+ * only when exchanging, as the CLI accepts names with a static key.
+ */
+export function organisationId(organisation: ResolvedOrganisation): number {
+  const { source, value } = organisation
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
     throw new Error(
-      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). ` +
+      `The organisation must be an ID, got "${String(value)}" (source: ${source}). ` +
         "Names can't be used for the token exchange. Find the ID in " +
         'Organisation settings.',
     )
   }
-  return { apiUrl, organisation: { id: value, source: String(source) } }
+  return value
 }
 
 /** Whether the workspace holds a checked-out repository. */

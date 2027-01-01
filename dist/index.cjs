@@ -23498,15 +23498,19 @@ function parseCliContext(stdout) {
   }
   const apiUrl = new URL(rawApiUrl).href.replace(/\/$/, "");
   const { value, source } = context.organisation ?? {};
-  if (value === void 0 || value === null) {
+  if (typeof value !== "number" && typeof value !== "string") {
     return { apiUrl };
   }
+  return { apiUrl, organisation: { value, source: String(source) } };
+}
+function organisationId(organisation) {
+  const { source, value } = organisation;
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
     throw new Error(
-      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). Names can't be used for the token exchange. Find the ID in Organisation settings.`
+      `The organisation must be an ID, got "${String(value)}" (source: ${source}). Names can't be used for the token exchange. Find the ID in Organisation settings.`
     );
   }
-  return { apiUrl, organisation: { id: value, source: String(source) } };
+  return value;
 }
 function isCheckedOut(workspace = process.env.GITHUB_WORKSPACE) {
   return !!workspace && fs4.existsSync(path5.join(workspace, ".git"));
@@ -23832,14 +23836,15 @@ async function run() {
   }
   let token;
   if (organisation) {
+    const id = organisationId(organisation);
     if (audience) {
       warning(IGNORED_AUDIENCE_WARNING, { title: "Audience ignored" });
     }
     info(
-      `Exchanging a token for organisation ${organisation.id} (source: ${organisation.source}).`
+      `Exchanging a token for organisation ${id} (source: ${organisation.source}).`
     );
     const idToken = await getIDToken(apiUrl);
-    token = await exchangeToken(apiUrl, idToken, organisation.id);
+    token = await exchangeToken(apiUrl, idToken, id);
   } else {
     warning(
       LEGACY_EXCHANGE_WARNING + (isCheckedOut() ? "" : NO_CHECKOUT_HINT),
