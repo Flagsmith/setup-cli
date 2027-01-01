@@ -1,11 +1,6 @@
-import * as fs from 'node:fs'
-import * as path from 'node:path'
+import * as exec from '@actions/exec'
 
-import {
-  CONFIG_FILE_NAME,
-  CONFIG_PATH_ENV,
-  ORGANISATION_ENV,
-} from './constants.js'
+import { ORGANISATION_ENV } from './constants.js'
 
 export interface ResolvedOrganisation {
   id: number
@@ -13,96 +8,85 @@ export interface ResolvedOrganisation {
   source: string
 }
 
+interface ResolvedValue {
+  value?: unknown
+  source?: unknown
+}
+
+interface CliContext {
+  configPath?: ResolvedValue
+  organisation?: ResolvedValue
+}
+
 /**
  * Resolve the organisation whose trust relationships the token is exchanged
- * against, with the CLI's precedence: the `organisation` input (the CLI's
- * `--organisation`), then `FLAGSMITH_ORGANISATION`, then `flagsmith.json`.
- *
- * Only IDs are accepted: a name can't be resolved before authenticating, and
- * names aren't unique.
+ * against, as the installed CLI resolves it: the `organisation` input (passed
+ * as `--organisation`), then `FLAGSMITH_ORGANISATION`, then `flagsmith.json`.
  */
-export function resolveOrganisation(
+export async function resolveOrganisation(
   input: string,
-  env: NodeJS.ProcessEnv = process.env,
-  cwd: string = process.cwd(),
-): ResolvedOrganisation | undefined {
+): Promise<ResolvedOrganisation | undefined> {
+  const args = ['config', '--json']
   if (input.trim()) {
-    return { id: parseId(input, 'The organisation input'), source: 'input' }
+    args.push('--organisation', input.trim())
   }
-  const fromEnv = env[ORGANISATION_ENV]
-  if (fromEnv?.trim()) {
-    return { id: parseId(fromEnv, ORGANISATION_ENV), source: ORGANISATION_ENV }
-  }
-  const configPath = env[CONFIG_PATH_ENV] || discoverConfig(cwd)
-  if (!configPath) {
-    return undefined
-  }
-  const organisation = readConfig(configPath).organisation
-  if (organisation === undefined || organisation === null) {
-    return undefined
-  }
-  return {
-    id: parseId(String(organisation), configPath),
-    source: configPath,
-  }
-}
-
-function parseId(raw: string, where: string): number {
-  const value = raw.trim()
-  if (/^\d+$/.test(value) && Number(value) > 0) {
-    return Number(value)
-  }
-  throw new Error(
-    `${where} must be an organisation ID, got "${value}". Names can't be ` +
-      'used for the token exchange. Find the ID in Organisation settings.',
+  const { exitCode, stdout, stderr } = await exec.getExecOutput(
+    'flagsmith',
+    args,
+    {
+      ignoreReturnCode: true,
+      silent: true,
+      // Resolving the context isn't a command the workflow ran.
+      env: { ...process.env, DO_NOT_TRACK: '1' } as Record<string, string>,
+    },
   )
-}
-
-function readConfig(configPath: string): { organisation?: unknown } {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'))
-  } catch (error) {
+  if (exitCode !== 0) {
     throw new Error(
-      `Could not read ${configPath}: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not resolve the organisation with \`flagsmith config\`: ${stderr.trim() || `exit code ${exitCode}`}`,
     )
   }
-  return parsed && typeof parsed === 'object' ? parsed : {}
+  return parseCliContext(stdout)
 }
 
 /**
- * The nearest `flagsmith.json`, walking up from `dir` to the git top level,
- * as the CLI finds it. Outside a git repository only `dir` itself is checked.
+ * The organisation from `flagsmith config --json`. Only IDs are accepted: a
+ * name can't be resolved before authenticating, and names aren't unique.
  */
-export function discoverConfig(dir: string): string | undefined {
-  const start = path.resolve(dir)
-  const stop = gitTopLevel(start) ?? start
-  for (let current = start; ; current = path.dirname(current)) {
-    const candidate = path.join(current, CONFIG_FILE_NAME)
-    if (isFile(candidate)) {
-      return candidate
-    }
-    if (current === stop || current === path.dirname(current)) {
-      return undefined
-    }
-  }
-}
-
-function gitTopLevel(dir: string): string | undefined {
-  for (let current = dir; ; current = path.dirname(current)) {
-    if (fs.existsSync(path.join(current, '.git'))) {
-      return current
-    }
-    if (current === path.dirname(current)) {
-      return undefined
-    }
-  }
-}
-
-function isFile(candidate: string): boolean {
+export function parseCliContext(
+  stdout: string,
+): ResolvedOrganisation | undefined {
+  let context: CliContext
   try {
-    return fs.statSync(candidate).isFile()
+    context = JSON.parse(stdout) as CliContext
   } catch {
-    return false
+    throw new Error(
+      '`flagsmith config --json` returned output that is not JSON',
+    )
+  }
+  const { value, source } = context.organisation ?? {}
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  const where = describeSource(source, context.configPath?.value)
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new Error(
+      `The organisation from ${where} must be an ID, got "${String(value)}". ` +
+        "Names can't be used for the token exchange. Find the ID in " +
+        'Organisation settings.',
+    )
+  }
+  return { id: value, source: where }
+}
+
+function describeSource(source: unknown, configPath: unknown): string {
+  switch (source) {
+    case 'cli':
+      return 'the organisation input'
+    case 'env':
+      return ORGANISATION_ENV
+    case 'config':
+      return typeof configPath === 'string' ? configPath : 'flagsmith.json'
+    default:
+      return String(source)
   }
 }

@@ -1,125 +1,92 @@
-import { describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import * as path from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { discoverConfig, resolveOrganisation } from './organisation.js'
+import * as exec from '@actions/exec'
 
-// A git repository with a nested directory, like a checked-out workspace.
-function repo(): { root: string; nested: string } {
-  const root = mkdtempSync(path.join(tmpdir(), 'setup-cli-'))
-  mkdirSync(path.join(root, '.git'))
-  const nested = path.join(root, 'apps', 'web')
-  mkdirSync(nested, { recursive: true })
-  return { root, nested }
+import { parseCliContext, resolveOrganisation } from './organisation.js'
+
+vi.mock('@actions/exec', () => ({ getExecOutput: vi.fn() }))
+
+// The shape of `flagsmith config --json`.
+function context(
+  organisation: unknown,
+  source = 'config',
+  configPath: string | null = '/repo/flagsmith.json',
+): string {
+  return JSON.stringify({
+    configPath: { value: configPath, source: 'default' },
+    organisation: { value: organisation, source },
+    project: { value: 10, source: 'config' },
+  })
 }
 
-function writeConfig(dir: string, config: unknown): string {
-  const file = path.join(dir, 'flagsmith.json')
-  writeFileSync(file, JSON.stringify(config))
-  return file
-}
-
-describe('resolveOrganisation', () => {
-  it('prefers the input over the environment and flagsmith.json', () => {
-    const { root } = repo()
-    writeConfig(root, { organisation: 3 })
-
-    expect(
-      resolveOrganisation(' 1 ', { FLAGSMITH_ORGANISATION: '2' }, root),
-    ).toEqual({ id: 1, source: 'input' })
-  })
-
-  it('falls back to FLAGSMITH_ORGANISATION', () => {
-    const { root } = repo()
-    writeConfig(root, { organisation: 3 })
-
-    expect(
-      resolveOrganisation('', { FLAGSMITH_ORGANISATION: '2' }, root),
-    ).toEqual({ id: 2, source: 'FLAGSMITH_ORGANISATION' })
-  })
-
-  it.each([3, '3'])('reads %j from the nearest flagsmith.json', (value) => {
-    const { root, nested } = repo()
-    const file = writeConfig(root, { organisation: value, project: 10 })
-
-    expect(resolveOrganisation('', {}, nested)).toEqual({
-      id: 3,
-      source: file,
+describe('parseCliContext', () => {
+  it.each([
+    ['cli', 'the organisation input'],
+    ['env', 'FLAGSMITH_ORGANISATION'],
+    ['config', '/repo/flagsmith.json'],
+  ])('reads an ID from %s', (source, where) => {
+    expect(parseCliContext(context(12345, source))).toEqual({
+      id: 12345,
+      source: where,
     })
   })
 
-  it('reads the file named by FLAGSMITH_CONFIG_PATH', () => {
-    const { root, nested } = repo()
-    writeConfig(root, { organisation: 3 })
-    const other = writeConfig(nested, { organisation: 4 })
-
-    expect(
-      resolveOrganisation('', { FLAGSMITH_CONFIG_PATH: other }, root),
-    ).toEqual({ id: 4, source: other })
+  it('is undefined without an organisation', () => {
+    expect(parseCliContext(context(null, 'default', null))).toBeUndefined()
   })
 
-  it('is undefined without a source', () => {
-    const { root } = repo()
-
-    expect(resolveOrganisation('', {}, root)).toBeUndefined()
-  })
-
-  it('is undefined when flagsmith.json has no organisation', () => {
-    const { root } = repo()
-    writeConfig(root, { project: 10 })
-
-    expect(resolveOrganisation('', {}, root)).toBeUndefined()
-  })
-
-  it.each([
-    ['the input', 'Acme', {}, undefined],
-    [
-      'FLAGSMITH_ORGANISATION',
-      '',
-      { FLAGSMITH_ORGANISATION: 'Acme' },
-      undefined,
-    ],
-    ['flagsmith.json', '', {}, { organisation: 'Acme' }],
-    ['the input', '0', {}, undefined],
-  ])('rejects a name or invalid ID from %s', (_, input, env, config) => {
-    const { root } = repo()
-    if (config) {
-      writeConfig(root, config)
-    }
-
-    expect(() => resolveOrganisation(input, env, root)).toThrow(
-      'must be an organisation ID',
+  it.each([['Acme'], [0], [1.5]])('rejects %j', (value) => {
+    expect(() => parseCliContext(context(value))).toThrow(
+      'The organisation from /repo/flagsmith.json must be an ID',
     )
   })
 
-  it('names a flagsmith.json that is not JSON', () => {
-    const { root } = repo()
-    writeFileSync(path.join(root, 'flagsmith.json'), '{nope')
-
-    expect(() => resolveOrganisation('', {}, root)).toThrow(
-      `Could not read ${path.join(root, 'flagsmith.json')}`,
-    )
+  it('rejects output that is not JSON', () => {
+    expect(() => parseCliContext('Error: nope')).toThrow('not JSON')
   })
 })
 
-describe('discoverConfig', () => {
-  it('stops at the git top level', () => {
-    const parent = mkdtempSync(path.join(tmpdir(), 'setup-cli-'))
-    writeConfig(parent, { organisation: 1 })
-    const root = path.join(parent, 'repo')
-    mkdirSync(path.join(root, '.git'), { recursive: true })
+describe('resolveOrganisation', () => {
+  const getExecOutput = vi.mocked(exec.getExecOutput)
 
-    expect(discoverConfig(root)).toBeUndefined()
+  beforeEach(() => {
+    getExecOutput.mockReset()
+    getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: context(12345, 'cli'),
+      stderr: '',
+    })
   })
 
-  it('only checks the directory itself outside a git repository', () => {
-    const parent = mkdtempSync(path.join(tmpdir(), 'setup-cli-'))
-    writeConfig(parent, { organisation: 1 })
-    const child = path.join(parent, 'child')
-    mkdirSync(child)
+  it('passes the input to the CLI as --organisation', async () => {
+    await expect(resolveOrganisation(' 12345 ')).resolves.toEqual({
+      id: 12345,
+      source: 'the organisation input',
+    })
+    expect(getExecOutput).toHaveBeenCalledWith(
+      'flagsmith',
+      ['config', '--json', '--organisation', '12345'],
+      expect.objectContaining({
+        env: expect.objectContaining({ DO_NOT_TRACK: '1' }),
+      }),
+    )
+  })
 
-    expect(discoverConfig(child)).toBeUndefined()
-    expect(discoverConfig(parent)).toBe(path.join(parent, 'flagsmith.json'))
+  it('leaves the CLI to resolve the organisation without an input', async () => {
+    await resolveOrganisation('')
+
+    expect(getExecOutput.mock.calls[0]?.[1]).toEqual(['config', '--json'])
+  })
+
+  it('reports the CLI error when it fails', async () => {
+    getExecOutput.mockResolvedValue({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'Error: parsing /repo/flagsmith.json: invalid character\n',
+    })
+
+    await expect(resolveOrganisation('')).rejects.toThrow(
+      'Could not resolve the organisation with `flagsmith config`: Error: parsing /repo/flagsmith.json: invalid character',
+    )
   })
 })

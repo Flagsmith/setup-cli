@@ -52,7 +52,7 @@ export async function run(): Promise<void> {
     return
   }
 
-  const organisation = resolveOrganisation(core.getInput('organisation'))
+  const organisation = await resolveOrganisation(core.getInput('organisation'))
   let token
   if (organisation) {
     if (audience) {
