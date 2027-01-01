@@ -13,17 +13,26 @@ export interface ExchangedToken {
 
 /**
  * Exchange an OIDC token for a short-lived Flagsmith access token.
+ *
+ * With `organisation`, the token is matched against that organisation's trust
+ * relationships, and its audience must be the API URL. Without it, the
+ * deprecated exchange matches trust relationships by their own audience.
  */
 export async function exchangeToken(
   apiUrl: string,
   idToken: string,
+  organisation?: number,
   http?: HttpClient,
 ): Promise<ExchangedToken> {
   const body = await fetchOrThrow(
     `${apiUrl}${EXCHANGE_PATH}`,
     (status) =>
       `token exchange failed (HTTP ${status}). ${exchangeFailureHint(status, apiUrl)}`,
-    JSON.stringify({ token: idToken }),
+    JSON.stringify(
+      organisation === undefined
+        ? { token: idToken }
+        : { token: idToken, organisation },
+    ),
     http,
   )
   return parseExchangeResponse(body)
@@ -92,9 +101,10 @@ export function exchangeFailureHint(status: number, apiUrl: string): string {
 }
 
 const NO_MATCH_HINT =
-  'No trust relationship matched this token. Check the repository, GitHub ' +
-  'environment and audience configured on the trust relationship in ' +
-  'Organisation settings → API Access.'
+  'No trust relationship matched this token. Check the organisation, and the ' +
+  'repository, GitHub environment and workflow configured on the trust ' +
+  'relationship in Organisation settings → API Access. Without an ' +
+  'organisation, also check the audience.'
 
 const HINTS: Record<number, (apiUrl: string) => string> = {
   400: () =>

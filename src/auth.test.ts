@@ -3,8 +3,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import * as path from 'node:path'
 
+import type { HttpClient } from '@actions/http-client'
+
 import {
   exchangeFailureHint,
+  exchangeToken,
   hasOidcIdentity,
   isForkPullRequest,
   parseExchangeResponse,
@@ -33,6 +36,55 @@ describe('parseExchangeResponse', () => {
     ['<html>nope</html>', 'not JSON'],
   ])('rejects %s', (body, message) => {
     expect(() => parseExchangeResponse(body)).toThrow(message)
+  })
+})
+
+// Records the exchange request and answers with an access token.
+function fakeHttp(): { http: HttpClient; requests: [string, unknown][] } {
+  const requests: [string, unknown][] = []
+  const http = {
+    post: async (url: string, data: string) => {
+      requests.push([url, JSON.parse(data)])
+      return {
+        message: { statusCode: 200 },
+        readBody: async () => '{"access_token":"tok","expires_in":3600}',
+      }
+    },
+  } as unknown as HttpClient
+  return { http, requests }
+}
+
+describe('exchangeToken', () => {
+  it('names the organisation when given one', async () => {
+    const { http, requests } = fakeHttp()
+
+    const token = await exchangeToken(
+      'https://flagsmith.example.com',
+      'id-token',
+      7,
+      http,
+    )
+
+    expect(token).toEqual({ accessToken: 'tok', expiresIn: 3600 })
+    expect(requests).toEqual([
+      [
+        'https://flagsmith.example.com/api/v1/auth/oidc/token/',
+        { token: 'id-token', organisation: 7 },
+      ],
+    ])
+  })
+
+  it('sends only the token without an organisation', async () => {
+    const { http, requests } = fakeHttp()
+
+    await exchangeToken(
+      'https://api.flagsmith.com',
+      'id-token',
+      undefined,
+      http,
+    )
+
+    expect(requests[0]?.[1]).toEqual({ token: 'id-token' })
   })
 })
 

@@ -9,22 +9,34 @@ branding:
 
 inputs:
   api-url:
-    description: Flagsmith API base URL.
-    required: false
-    default: https://api.flagsmith.com
-  audience:
     description: >-
-      The `aud` claim to request for the GitHub OIDC token. Defaults to
-      GitHub's own default, https://github.com/OWNER. Only set this if your
-      Flagsmith trust relationship uses a custom audience.
+      Flagsmith API base URL. Defaults to FLAGSMITH_API_URL, then the `apiUrl`
+      in flagsmith.json, then https://api.flagsmith.com.
     required: false
     default: ''
+  audience:
+    description: >-
+      Deprecated, and ignored when an organisation is set. The `aud` claim to
+      request for exchanges without an organisation. Defaults to GitHub's own
+      default, https://github.com/OWNER.
+    required: false
+    default: ''
+    deprecationMessage: >-
+      Set `organisation` instead. Exchanges without an organisation are
+      deprecated.
   cli-version:
     description: >-
       Version of the CLI to install, e.g. `v2.0.0`. Defaults to the latest
       release.
     required: false
     default: latest
+  organisation:
+    description: >-
+      ID of the organisation whose trust relationships the token is exchanged
+      against. Defaults to FLAGSMITH_ORGANISATION, then the `organisation` in
+      flagsmith.json.
+    required: false
+    default: ''
 
 runs:
   using: node24
