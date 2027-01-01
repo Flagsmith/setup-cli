@@ -23441,7 +23441,7 @@ function parseExchangeResponse(body) {
 function exchangeFailureHint(status, apiUrl) {
   return HINTS[status]?.(apiUrl) ?? "Check that api-url points at a Flagsmith instance with trust relationships configured.";
 }
-var NO_MATCH_HINT = "No trust relationship matched this token. Check the organisation, and the repository, GitHub environment and workflow configured on the trust relationship in Organisation settings \u2192 API Access.";
+var NO_MATCH_HINT = "No trust relationship matched this token. Check the organisation, and the repository, GitHub environment and workflow configured on the trust relationship in Organisation settings \u2192 API Access. Without an organisation, also check the audience.";
 var HINTS = {
   400: () => "The instance rejected the request body. This is a bug, please report it: https://github.com/Flagsmith/setup-cli/issues/new",
   401: () => NO_MATCH_HINT,

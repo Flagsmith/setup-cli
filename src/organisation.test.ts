@@ -65,8 +65,16 @@ describe('resolveOrganisation', () => {
   })
 
   it('leaves the CLI to resolve the organisation without an input', async () => {
-    await resolveOrganisation('')
+    getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: context(7, 'config'),
+      stderr: '',
+    })
 
+    await expect(resolveOrganisation('')).resolves.toEqual({
+      id: 7,
+      source: 'config',
+    })
     expect(getExecOutput.mock.calls[0]?.[1]).toEqual(['config', '--json'])
   })
 

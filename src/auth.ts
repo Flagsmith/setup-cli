@@ -103,7 +103,8 @@ export function exchangeFailureHint(status: number, apiUrl: string): string {
 const NO_MATCH_HINT =
   'No trust relationship matched this token. Check the organisation, and the ' +
   'repository, GitHub environment and workflow configured on the trust ' +
-  'relationship in Organisation settings → API Access.'
+  'relationship in Organisation settings → API Access. Without an ' +
+  'organisation, also check the audience.'
 
 const HINTS: Record<number, (apiUrl: string) => string> = {
   400: () =>
