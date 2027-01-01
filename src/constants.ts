@@ -5,6 +5,3 @@ export const ACCESS_TOKEN_ENV = 'FLAGSMITH_ACCESS_TOKEN'
 
 /** The CLI's Organisation Master API key variable. */
 export const API_KEY_ENV = 'FLAGSMITH_API_KEY'
-
-/** The CLI's organisation context variable. */
-export const ORGANISATION_ENV = 'FLAGSMITH_ORGANISATION'

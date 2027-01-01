@@ -23454,7 +23454,6 @@ var HINTS = {
 var DEFAULT_API_URL = "https://api.flagsmith.com";
 var ACCESS_TOKEN_ENV = "FLAGSMITH_ACCESS_TOKEN";
 var API_KEY_ENV = "FLAGSMITH_API_KEY";
-var ORGANISATION_ENV = "FLAGSMITH_ORGANISATION";
 
 // src/credentials.ts
 function existingCredential(apiUrl, env = process.env) {
@@ -23782,25 +23781,12 @@ function parseCliContext(stdout) {
   if (value === void 0 || value === null) {
     return void 0;
   }
-  const where = describeSource(source, context.configPath?.value);
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
     throw new Error(
-      `The organisation from ${where} must be an ID, got "${String(value)}". Names can't be used for the token exchange. Find the ID in Organisation settings.`
+      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). Names can't be used for the token exchange. Find the ID in Organisation settings.`
     );
   }
-  return { id: value, source: where };
-}
-function describeSource(source, configPath) {
-  switch (source) {
-    case "cli":
-      return "the organisation input";
-    case "env":
-      return ORGANISATION_ENV;
-    case "config":
-      return typeof configPath === "string" ? configPath : "flagsmith.json";
-    default:
-      return String(source);
-  }
+  return { id: value, source: String(source) };
 }
 
 // src/main.ts
@@ -23836,7 +23822,7 @@ async function run() {
       warning(IGNORED_AUDIENCE_WARNING, { title: "Audience ignored" });
     }
     info(
-      `Exchanging a token for organisation ${organisation.id} (from ${organisation.source}).`
+      `Exchanging a token for organisation ${organisation.id} (source: ${organisation.source}).`
     );
     const idToken = await getIDToken(apiUrl);
     token = await exchangeToken(apiUrl, idToken, organisation.id);

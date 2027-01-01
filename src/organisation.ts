@@ -1,10 +1,8 @@
 import * as exec from '@actions/exec'
 
-import { ORGANISATION_ENV } from './constants.js'
-
 export interface ResolvedOrganisation {
   id: number
-  /** Where the ID came from, for the job log. */
+  /** Where the CLI found the ID: `cli`, `env` or `config`. */
   source: string
 }
 
@@ -14,7 +12,6 @@ interface ResolvedValue {
 }
 
 interface CliContext {
-  configPath?: ResolvedValue
   organisation?: ResolvedValue
 }
 
@@ -67,26 +64,12 @@ export function parseCliContext(
   if (value === undefined || value === null) {
     return undefined
   }
-  const where = describeSource(source, context.configPath?.value)
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
     throw new Error(
-      `The organisation from ${where} must be an ID, got "${String(value)}". ` +
+      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). ` +
         "Names can't be used for the token exchange. Find the ID in " +
         'Organisation settings.',
     )
   }
-  return { id: value, source: where }
-}
-
-function describeSource(source: unknown, configPath: unknown): string {
-  switch (source) {
-    case 'cli':
-      return 'the organisation input'
-    case 'env':
-      return ORGANISATION_ENV
-    case 'config':
-      return typeof configPath === 'string' ? configPath : 'flagsmith.json'
-    default:
-      return String(source)
-  }
+  return { id: value, source: String(source) }
 }

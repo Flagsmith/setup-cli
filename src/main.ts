@@ -59,7 +59,7 @@ export async function run(): Promise<void> {
       core.warning(IGNORED_AUDIENCE_WARNING, { title: 'Audience ignored' })
     }
     core.info(
-      `Exchanging a token for organisation ${organisation.id} (from ${organisation.source}).`,
+      `Exchanging a token for organisation ${organisation.id} (source: ${organisation.source}).`,
     )
     const idToken = await core.getIDToken(apiUrl)
     token = await exchangeToken(apiUrl, idToken, organisation.id)

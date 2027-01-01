@@ -7,37 +7,29 @@ import { parseCliContext, resolveOrganisation } from './organisation.js'
 vi.mock('@actions/exec', () => ({ getExecOutput: vi.fn() }))
 
 // The shape of `flagsmith config --json`.
-function context(
-  organisation: unknown,
-  source = 'config',
-  configPath: string | null = '/repo/flagsmith.json',
-): string {
+function context(organisation: unknown, source = 'config'): string {
   return JSON.stringify({
-    configPath: { value: configPath, source: 'default' },
+    configPath: { value: '/repo/flagsmith.json', source: 'default' },
     organisation: { value: organisation, source },
     project: { value: 10, source: 'config' },
   })
 }
 
 describe('parseCliContext', () => {
-  it.each([
-    ['cli', 'the organisation input'],
-    ['env', 'FLAGSMITH_ORGANISATION'],
-    ['config', '/repo/flagsmith.json'],
-  ])('reads an ID from %s', (source, where) => {
+  it.each(['cli', 'env', 'config'])('reads an ID from %s', (source) => {
     expect(parseCliContext(context(12345, source))).toEqual({
       id: 12345,
-      source: where,
+      source,
     })
   })
 
   it('is undefined without an organisation', () => {
-    expect(parseCliContext(context(null, 'default', null))).toBeUndefined()
+    expect(parseCliContext(context(null, 'default'))).toBeUndefined()
   })
 
   it.each([['Acme'], [0], [1.5]])('rejects %j', (value) => {
     expect(() => parseCliContext(context(value))).toThrow(
-      'The organisation from /repo/flagsmith.json must be an ID',
+      'The organisation must be an ID, got',
     )
   })
 
@@ -61,7 +53,7 @@ describe('resolveOrganisation', () => {
   it('passes the input to the CLI as --organisation', async () => {
     await expect(resolveOrganisation(' 12345 ')).resolves.toEqual({
       id: 12345,
-      source: 'the organisation input',
+      source: 'cli',
     })
     expect(getExecOutput).toHaveBeenCalledWith(
       'flagsmith',
