@@ -101,8 +101,6 @@ export function organisationId(organisation: ResolvedOrganisation): number {
 }
 
 /** Whether the workspace holds a checked-out repository. */
-export function isCheckedOut(
-  workspace: string | undefined = process.env.GITHUB_WORKSPACE,
-): boolean {
+export function isCheckedOut(workspace: string | undefined): boolean {
   return !!workspace && fs.existsSync(path.join(workspace, '.git'))
 }

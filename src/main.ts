@@ -71,7 +71,8 @@ export async function run(): Promise<void> {
     token = await exchangeToken(apiUrl, idToken, id)
   } else {
     core.warning(
-      LEGACY_EXCHANGE_WARNING + (isCheckedOut() ? '' : NO_CHECKOUT_HINT),
+      LEGACY_EXCHANGE_WARNING +
+        (isCheckedOut(process.env.GITHUB_WORKSPACE) ? '' : NO_CHECKOUT_HINT),
       { title: 'No organisation' },
     )
     // Without an audience GitHub uses https://github.com/OWNER.

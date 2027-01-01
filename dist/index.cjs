@@ -23512,7 +23512,7 @@ function organisationId(organisation) {
   }
   return value;
 }
-function isCheckedOut(workspace = process.env.GITHUB_WORKSPACE) {
+function isCheckedOut(workspace) {
   return !!workspace && fs4.existsSync(path5.join(workspace, ".git"));
 }
 
@@ -23847,7 +23847,7 @@ async function run() {
     token = await exchangeToken(apiUrl, idToken, id);
   } else {
     warning(
-      LEGACY_EXCHANGE_WARNING + (isCheckedOut() ? "" : NO_CHECKOUT_HINT),
+      LEGACY_EXCHANGE_WARNING + (isCheckedOut(process.env.GITHUB_WORKSPACE) ? "" : NO_CHECKOUT_HINT),
       { title: "No organisation" }
     );
     const idToken = await getIDToken(audience || void 0);
