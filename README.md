@@ -21,7 +21,7 @@ jobs:
 
 <!-- x-release-please-end -->
 
-The token is exchanged against your organisation's [trust relationships](https://docs.flagsmith.com/integrating-with-flagsmith/flagsmith-api-overview/management-api/authentication#oidc-trust-relationships). The action finds the organisation the same way the CLI does: the `organisation` input, then `FLAGSMITH_ORGANISATION`, then the `organisation` in `flagsmith.json`. Without a `flagsmith.json`, set the input:
+The token is exchanged against your organisation's [trust relationships](https://docs.flagsmith.com/integrating-with-flagsmith/flagsmith-api-overview/management-api/authentication#oidc-trust-relationships). The action reads the organisation and API URL the same way the CLI does, so with a `flagsmith.json` committed (run [`flagsmith init`](https://docs.flagsmith.com/integrating-with-flagsmith/CLI#quickstart) to create one), it needs no inputs. Without one, set the organisation ID:
 
 <!-- x-release-please-start-major -->
 
@@ -53,12 +53,12 @@ jobs:
 
 ## Inputs
 
-| Input          | Default                                         | Description                                                                                         |
-| -------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `api-url`      | `https://api.flagsmith.com`                     | Flagsmith API base URL. Set this for self-hosted instances.                                         |
-| `audience`     | `https://github.com/OWNER`                      | Deprecated. Only used by exchanges without an organisation.                                         |
-| `cli-version`  | `latest`                                        | CLI version to install, e.g. `v2.0.0`.                                                              |
-| `organisation` | `FLAGSMITH_ORGANISATION`, then `flagsmith.json` | Organisation ID. The token is requested for `api-url`, and matched against its trust relationships. |
+| Input          | Default                                                                      | Description                                                                                         |
+| -------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `api-url`      | `FLAGSMITH_API_URL`, then `flagsmith.json`, then `https://api.flagsmith.com` | Flagsmith API base URL. Set this for self-hosted instances without a `flagsmith.json`.              |
+| `audience`     | `https://github.com/OWNER`                                                   | Deprecated. Only used by exchanges without an organisation.                                         |
+| `cli-version`  | `latest`                                                                     | CLI version to install, e.g. `v2.0.0`.                                                              |
+| `organisation` | `FLAGSMITH_ORGANISATION`, then `flagsmith.json`                              | Organisation ID. The token is requested for `api-url`, and matched against its trust relationships. |
 
 ## When the action skips authentication
 

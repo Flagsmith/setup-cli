@@ -1068,14 +1068,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path7 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path8 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path7 && path7[0] !== "/") {
-          path7 = `/${path7}`;
+        if (path8 && path8[0] !== "/") {
+          path8 = `/${path8}`;
         }
-        return new URL(`${origin}${path7}`);
+        return new URL(`${origin}${path8}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -1526,39 +1526,39 @@ var require_diagnostics = __commonJS({
       });
       diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
         const {
-          request: { method, path: path7, origin }
+          request: { method, path: path8, origin }
         } = evt;
-        debuglog("sending request to %s %s/%s", method, origin, path7);
+        debuglog("sending request to %s %s/%s", method, origin, path8);
       });
       diagnosticsChannel.channel("undici:request:headers").subscribe((evt) => {
         const {
-          request: { method, path: path7, origin },
+          request: { method, path: path8, origin },
           response: { statusCode }
         } = evt;
         debuglog(
           "received response to %s %s/%s - HTTP %d",
           method,
           origin,
-          path7,
+          path8,
           statusCode
         );
       });
       diagnosticsChannel.channel("undici:request:trailers").subscribe((evt) => {
         const {
-          request: { method, path: path7, origin }
+          request: { method, path: path8, origin }
         } = evt;
-        debuglog("trailers received from %s %s/%s", method, origin, path7);
+        debuglog("trailers received from %s %s/%s", method, origin, path8);
       });
       diagnosticsChannel.channel("undici:request:error").subscribe((evt) => {
         const {
-          request: { method, path: path7, origin },
+          request: { method, path: path8, origin },
           error: error2
         } = evt;
         debuglog(
           "request to %s %s/%s errored - %s",
           method,
           origin,
-          path7,
+          path8,
           error2.message
         );
       });
@@ -1607,9 +1607,9 @@ var require_diagnostics = __commonJS({
         });
         diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
           const {
-            request: { method, path: path7, origin }
+            request: { method, path: path8, origin }
           } = evt;
-          debuglog("sending request to %s %s/%s", method, origin, path7);
+          debuglog("sending request to %s %s/%s", method, origin, path8);
         });
       }
       diagnosticsChannel.channel("undici:websocket:open").subscribe((evt) => {
@@ -1672,7 +1672,7 @@ var require_request = __commonJS({
     var kHandler = /* @__PURE__ */ Symbol("handler");
     var Request = class {
       constructor(origin, {
-        path: path7,
+        path: path8,
         method,
         body,
         headers,
@@ -1687,11 +1687,11 @@ var require_request = __commonJS({
         expectContinue,
         servername
       }, handler) {
-        if (typeof path7 !== "string") {
+        if (typeof path8 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path7[0] !== "/" && !(path7.startsWith("http://") || path7.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path8[0] !== "/" && !(path8.startsWith("http://") || path8.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path7)) {
+        } else if (invalidPathRegex.test(path8)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -1757,7 +1757,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? buildURL(path7, query) : path7;
+        this.path = query ? buildURL(path8, query) : path8;
         this.origin = origin;
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
         this.blocking = blocking == null ? false : blocking;
@@ -6462,7 +6462,7 @@ var require_client_h1 = __commonJS({
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
     function writeH1(client, request) {
-      const { method, path: path7, host, upgrade, blocking, reset } = request;
+      const { method, path: path8, host, upgrade, blocking, reset } = request;
       let { body, headers, contentLength } = request;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -6543,7 +6543,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      let header = `${method} ${path7} HTTP/1.1\r
+      let header = `${method} ${path8} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -7072,7 +7072,7 @@ var require_client_h2 = __commonJS({
     }
     function writeH2(client, request) {
       const session = client[kHTTP2Session];
-      const { method, path: path7, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
+      const { method, path: path8, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
       let { body } = request;
       if (upgrade) {
         util.errorRequest(client, request, new Error("Upgrade not supported for H2"));
@@ -7169,7 +7169,7 @@ var require_client_h2 = __commonJS({
         });
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path7;
+      headers[HTTP2_HEADER_PATH] = path8;
       headers[HTTP2_HEADER_SCHEME] = "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -7522,10 +7522,10 @@ var require_redirect_handler = __commonJS({
           return this.handler.onHeaders(statusCode, headers, resume, statusText);
         }
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path7 = search ? `${pathname}${search}` : pathname;
+        const path8 = search ? `${pathname}${search}` : pathname;
         const crossOrigin = !this.opts.origin || new URL(this.opts.origin).origin !== origin;
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, crossOrigin);
-        this.opts.path = path7;
+        this.opts.path = path8;
         if (crossOrigin && this.opts.servername != null) {
           this.opts.servername = null;
         }
@@ -8767,10 +8767,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path7 = "/",
+          path: path8 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path7;
+        opts.path = origin + path8;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL2(origin);
           headers.host = host;
@@ -10752,20 +10752,20 @@ var require_mock_utils = __commonJS({
       }
       return true;
     }
-    function safeUrl(path7) {
-      if (typeof path7 !== "string") {
-        return path7;
+    function safeUrl(path8) {
+      if (typeof path8 !== "string") {
+        return path8;
       }
-      const pathSegments = path7.split("?");
+      const pathSegments = path8.split("?");
       if (pathSegments.length !== 2) {
-        return path7;
+        return path8;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path7, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path7);
+    function matchKey(mockDispatch2, { path: path8, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path8);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -10787,7 +10787,7 @@ var require_mock_utils = __commonJS({
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? buildURL(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path7 }) => matchValue(safeUrl(path7), resolvedPath));
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path8 }) => matchValue(safeUrl(path8), resolvedPath));
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
       }
@@ -10825,9 +10825,9 @@ var require_mock_utils = __commonJS({
       }
     }
     function buildKey(opts) {
-      const { path: path7, method, body, headers, query } = opts;
+      const { path: path8, method, body, headers, query } = opts;
       return {
-        path: path7,
+        path: path8,
         method,
         body,
         headers,
@@ -11290,10 +11290,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path7, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path8, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path7,
+            Path: path8,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -16181,9 +16181,9 @@ var require_util6 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path7) {
-      for (let i = 0; i < path7.length; ++i) {
-        const code = path7.charCodeAt(i);
+    function validateCookiePath(path8) {
+      for (let i = 0; i < path8.length; ++i) {
+        const code = path8.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -19115,11 +19115,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path7 = opts.path;
+          let path8 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path7 = `/${path7}`;
+            path8 = `/${path8}`;
           }
-          url = new URL(util.parseOrigin(url).origin + path7);
+          url = new URL(util.parseOrigin(url).origin + path8);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -23455,6 +23455,63 @@ var DEFAULT_API_URL = "https://api.flagsmith.com";
 var ACCESS_TOKEN_ENV = "FLAGSMITH_ACCESS_TOKEN";
 var API_KEY_ENV = "FLAGSMITH_API_KEY";
 
+// src/context.ts
+var fs4 = __toESM(require("node:fs"), 1);
+var path5 = __toESM(require("node:path"), 1);
+async function resolveContext(inputs) {
+  const args = ["config", "--json"];
+  if (inputs.apiUrl.trim()) {
+    args.push("--api-url", inputs.apiUrl.trim());
+  }
+  if (inputs.organisation.trim()) {
+    args.push("--organisation", inputs.organisation.trim());
+  }
+  const { exitCode, stdout, stderr } = await getExecOutput(
+    "flagsmith",
+    args,
+    {
+      ignoreReturnCode: true,
+      silent: true,
+      // Resolving the context isn't a command the workflow ran.
+      env: { ...process.env, DO_NOT_TRACK: "1" }
+    }
+  );
+  if (exitCode !== 0) {
+    throw new Error(
+      `Could not resolve the Flagsmith context with \`flagsmith config\`: ${stderr.trim() || `exit code ${exitCode}`}`
+    );
+  }
+  return parseCliContext(stdout);
+}
+function parseCliContext(stdout) {
+  let context;
+  try {
+    context = JSON.parse(stdout);
+  } catch {
+    throw new Error(
+      "`flagsmith config --json` returned output that is not JSON"
+    );
+  }
+  const rawApiUrl = context.apiUrl?.value;
+  if (typeof rawApiUrl !== "string" || !rawApiUrl) {
+    throw new Error("`flagsmith config --json` returned no API URL");
+  }
+  const apiUrl = new URL(rawApiUrl).href.replace(/\/$/, "");
+  const { value, source } = context.organisation ?? {};
+  if (value === void 0 || value === null) {
+    return { apiUrl };
+  }
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
+    throw new Error(
+      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). Names can't be used for the token exchange. Find the ID in Organisation settings.`
+    );
+  }
+  return { apiUrl, organisation: { id: value, source: String(source) } };
+}
+function isCheckedOut(workspace = process.env.GITHUB_WORKSPACE) {
+  return !!workspace && fs4.existsSync(path5.join(workspace, ".git"));
+}
+
 // src/credentials.ts
 function existingCredential(apiUrl, env = process.env) {
   const isDefaultHost = urlHost(apiUrl) === urlHost(DEFAULT_API_URL);
@@ -23481,18 +23538,18 @@ function urlHost(rawUrl) {
 }
 
 // src/install.ts
-var fs5 = __toESM(require("node:fs"), 1);
-var path6 = __toESM(require("node:path"), 1);
+var fs6 = __toESM(require("node:fs"), 1);
+var path7 = __toESM(require("node:path"), 1);
 
 // node_modules/@actions/tool-cache/lib/tool-cache.js
-var fs4 = __toESM(require("fs"), 1);
+var fs5 = __toESM(require("fs"), 1);
 
 // node_modules/@actions/tool-cache/lib/manifest.js
 var semver = __toESM(require_semver2(), 1);
 
 // node_modules/@actions/tool-cache/lib/tool-cache.js
 var os6 = __toESM(require("os"), 1);
-var path5 = __toESM(require("path"), 1);
+var path6 = __toESM(require("path"), 1);
 var semver2 = __toESM(require_semver2(), 1);
 var import_assert2 = require("assert");
 var __awaiter10 = function(thisArg, _arguments, P, generator) {
@@ -23530,12 +23587,12 @@ function cacheDir(sourceDir, tool, version, arch3) {
     arch3 = arch3 || os6.arch();
     debug(`Caching tool ${tool} ${version} ${arch3}`);
     debug(`source dir: ${sourceDir}`);
-    if (!fs4.statSync(sourceDir).isDirectory()) {
+    if (!fs5.statSync(sourceDir).isDirectory()) {
       throw new Error("sourceDir is not a directory");
     }
     const destPath = yield _createToolPath(tool, version, arch3);
-    for (const itemName of fs4.readdirSync(sourceDir)) {
-      const s = path5.join(sourceDir, itemName);
+    for (const itemName of fs5.readdirSync(sourceDir)) {
+      const s = path6.join(sourceDir, itemName);
       yield cp(s, destPath, { recursive: true });
     }
     _completeToolPath(tool, version, arch3);
@@ -23558,9 +23615,9 @@ function find(toolName, versionSpec, arch3) {
   let toolPath = "";
   if (versionSpec) {
     versionSpec = semver2.clean(versionSpec) || "";
-    const cachePath = path5.join(_getCacheDirectory(), toolName, versionSpec, arch3);
+    const cachePath = path6.join(_getCacheDirectory(), toolName, versionSpec, arch3);
     debug(`checking cache: ${cachePath}`);
-    if (fs4.existsSync(cachePath) && fs4.existsSync(`${cachePath}.complete`)) {
+    if (fs5.existsSync(cachePath) && fs5.existsSync(`${cachePath}.complete`)) {
       debug(`Found tool in cache ${toolName} ${versionSpec} ${arch3}`);
       toolPath = cachePath;
     } else {
@@ -23572,13 +23629,13 @@ function find(toolName, versionSpec, arch3) {
 function findAllVersions(toolName, arch3) {
   const versions = [];
   arch3 = arch3 || os6.arch();
-  const toolPath = path5.join(_getCacheDirectory(), toolName);
-  if (fs4.existsSync(toolPath)) {
-    const children = fs4.readdirSync(toolPath);
+  const toolPath = path6.join(_getCacheDirectory(), toolName);
+  if (fs5.existsSync(toolPath)) {
+    const children = fs5.readdirSync(toolPath);
     for (const child2 of children) {
       if (isExplicitVersion(child2)) {
-        const fullPath = path5.join(toolPath, child2, arch3 || "");
-        if (fs4.existsSync(fullPath) && fs4.existsSync(`${fullPath}.complete`)) {
+        const fullPath = path6.join(toolPath, child2, arch3 || "");
+        if (fs5.existsSync(fullPath) && fs5.existsSync(`${fullPath}.complete`)) {
           versions.push(child2);
         }
       }
@@ -23588,7 +23645,7 @@ function findAllVersions(toolName, arch3) {
 }
 function _createToolPath(tool, version, arch3) {
   return __awaiter10(this, void 0, void 0, function* () {
-    const folderPath = path5.join(_getCacheDirectory(), tool, semver2.clean(version) || version, arch3 || "");
+    const folderPath = path6.join(_getCacheDirectory(), tool, semver2.clean(version) || version, arch3 || "");
     debug(`destination ${folderPath}`);
     const markerPath = `${folderPath}.complete`;
     yield rmRF(folderPath);
@@ -23598,9 +23655,9 @@ function _createToolPath(tool, version, arch3) {
   });
 }
 function _completeToolPath(tool, version, arch3) {
-  const folderPath = path5.join(_getCacheDirectory(), tool, semver2.clean(version) || version, arch3 || "");
+  const folderPath = path6.join(_getCacheDirectory(), tool, semver2.clean(version) || version, arch3 || "");
   const markerPath = `${folderPath}.complete`;
-  fs4.writeFileSync(markerPath, "");
+  fs5.writeFileSync(markerPath, "");
   debug("finished caching tool");
 }
 function isExplicitVersion(versionSpec) {
@@ -23646,8 +23703,8 @@ var TOOL_NAME = "flagsmith";
 async function installCli(requestedVersion) {
   const pinnedVersion = parseVersionInput(requestedVersion);
   const tempDir = process.env.RUNNER_TEMP ?? process.env.TMPDIR ?? "/tmp";
-  const binDir = path6.join(tempDir, "flagsmith-cli-install");
-  await fs5.promises.mkdir(binDir, { recursive: true });
+  const binDir = path7.join(tempDir, "flagsmith-cli-install");
+  await fs6.promises.mkdir(binDir, { recursive: true });
   const installer = getInstallerForPlatform(pinnedVersion, tempDir, binDir);
   await fetchInstallScript(
     pinnedVersion || "main",
@@ -23662,9 +23719,9 @@ async function installCli(requestedVersion) {
     return cached;
   }
   await installer.install();
-  if (!fs5.existsSync(installer.binaryPath)) {
+  if (!fs6.existsSync(installer.binaryPath)) {
     throw new Error(
-      `${installer.script} did not produce ${path6.basename(installer.binaryPath)} in ${binDir}. See the installer output above.`
+      `${installer.script} did not produce ${path7.basename(installer.binaryPath)} in ${binDir}. See the installer output above.`
     );
   }
   const installedVersion = version || await getVersionFromBinary(installer.binaryPath);
@@ -23698,7 +23755,7 @@ function parseVersionInput(requestedVersion) {
 function getInstallerForPlatform(version, tempDir, binDir, platform2 = process.platform) {
   const windows = platform2 === "win32";
   const script = windows ? "install.ps1" : "install.sh";
-  const scriptPath = path6.join(tempDir, script);
+  const scriptPath = path7.join(tempDir, script);
   const command = windows ? "pwsh" : "sh";
   const args = windows ? [
     "-NoLogo",
@@ -23719,7 +23776,7 @@ function getInstallerForPlatform(version, tempDir, binDir, platform2 = process.p
   return {
     script,
     scriptPath,
-    binaryPath: path6.join(binDir, windows ? "flagsmith.exe" : "flagsmith"),
+    binaryPath: path7.join(binDir, windows ? "flagsmith.exe" : "flagsmith"),
     async install() {
       await exec(command, args);
     },
@@ -23742,64 +23799,22 @@ async function fetchInstallScript(ref, script, destination) {
     url,
     (status) => `cannot fetch ${url} (HTTP ${status}). Check that ${ref} is a released version of the CLI.`
   );
-  await fs5.promises.writeFile(destination, body);
-}
-
-// src/organisation.ts
-async function resolveOrganisation(input) {
-  const args = ["config", "--json"];
-  if (input.trim()) {
-    args.push("--organisation", input.trim());
-  }
-  const { exitCode, stdout, stderr } = await getExecOutput(
-    "flagsmith",
-    args,
-    {
-      ignoreReturnCode: true,
-      silent: true,
-      // Resolving the context isn't a command the workflow ran.
-      env: { ...process.env, DO_NOT_TRACK: "1" }
-    }
-  );
-  if (exitCode !== 0) {
-    throw new Error(
-      `Could not resolve the organisation with \`flagsmith config\`: ${stderr.trim() || `exit code ${exitCode}`}`
-    );
-  }
-  return parseCliContext(stdout);
-}
-function parseCliContext(stdout) {
-  let context;
-  try {
-    context = JSON.parse(stdout);
-  } catch {
-    throw new Error(
-      "`flagsmith config --json` returned output that is not JSON"
-    );
-  }
-  const { value, source } = context.organisation ?? {};
-  if (value === void 0 || value === null) {
-    return void 0;
-  }
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    throw new Error(
-      `The organisation must be an ID, got "${String(value)}" (source: ${String(source)}). Names can't be used for the token exchange. Find the ID in Organisation settings.`
-    );
-  }
-  return { id: value, source: String(source) };
+  await fs6.promises.writeFile(destination, body);
 }
 
 // src/main.ts
 var NO_IDENTITY_WARNING = "This job cannot request an OIDC token, so the CLI was installed but not authenticated. Add `permissions: id-token: write` to the job to use a Flagsmith trust relationship, or set FLAGSMITH_API_KEY yourself.";
 var FORK_PR_WARNING = "Pull requests from forks are not given an OIDC identity by GitHub, so the CLI was installed but not authenticated. This cannot be granted with `permissions:`. Use `pull_request_target` with a reviewed workflow, or a FLAGSMITH_API_KEY from secrets, if these runs need Flagsmith access.";
-var LEGACY_EXCHANGE_WARNING = "Exchanging a token without an organisation is deprecated, and only works for trust relationships created before organisations were required. Set the `organisation` input or FLAGSMITH_ORGANISATION, or check out a repository with a flagsmith.json before this step.";
+var LEGACY_EXCHANGE_WARNING = "Exchanging a token without an organisation is deprecated, and only works for trust relationships created before organisations were required. Run `flagsmith init` in your repository and commit flagsmith.json, or set the `organisation` input.";
+var NO_CHECKOUT_HINT = " The workspace has no checked-out repository: add `actions/checkout` before this step to read flagsmith.json.";
 var IGNORED_AUDIENCE_WARNING = "The `audience` input is deprecated and ignored with an organisation: the token is requested for the API URL.";
 async function run() {
-  const apiUrl = new URL(
-    getInput("api-url") || DEFAULT_API_URL
-  ).href.replace(/\/$/, "");
   const audience = getInput("audience").trim();
   await installCli(getInput("cli-version"));
+  const { apiUrl, organisation } = await resolveContext({
+    apiUrl: getInput("api-url"),
+    organisation: getInput("organisation")
+  });
   const provided = existingCredential(apiUrl);
   if (provided) {
     info(`Using the credential already in the environment ($${provided}).`);
@@ -23815,7 +23830,6 @@ async function run() {
     }
     return;
   }
-  const organisation = await resolveOrganisation(getInput("organisation"));
   let token;
   if (organisation) {
     if (audience) {
@@ -23827,7 +23841,10 @@ async function run() {
     const idToken = await getIDToken(apiUrl);
     token = await exchangeToken(apiUrl, idToken, organisation.id);
   } else {
-    warning(LEGACY_EXCHANGE_WARNING, { title: "No organisation" });
+    warning(
+      LEGACY_EXCHANGE_WARNING + (isCheckedOut() ? "" : NO_CHECKOUT_HINT),
+      { title: "No organisation" }
+    );
     const idToken = await getIDToken(audience || void 0);
     token = await exchangeToken(apiUrl, idToken);
   }
